@@ -298,7 +298,9 @@ class SchwabGrabber(DataGrabberBase):
         lock = self.locks[filename]
         async with self.acquire_lock(lock):
             file_exists = os.path.exists(filename)
-            async with aiofiles.open(filename, mode="a") as f:
+            # newline="" disables \n -> \r\n translation on Windows,
+            # otherwise each line (already ending with \n) becomes \r\n\n (blank lines)
+            async with aiofiles.open(filename, mode="a", newline="") as f:
                 # Convert DataFrame to CSV string
                 csv_buffer = df.to_csv(index=False, header=not file_exists, mode="a")
                 await f.write(csv_buffer)
