@@ -99,6 +99,7 @@ class SchwabGrabber(DataGrabberBase):
         )
         self.locks: Dict[str, asyncio.Lock] = dict()
         self.data_dir = data_dir
+        self.verbose_book = bool(getattr(sys, "stdout", None) and sys.stdout.isatty())
 
     def getHistoricalData(
         self,
@@ -389,7 +390,7 @@ class SchwabGrabber(DataGrabberBase):
             if df_book.empty:
                 continue
             df_book["DATETIME"] = dt
-            df_book = df_book.drop(["SEQUENCE"], axis=1)
+            df_book = df_book.drop(["SEQUENCE"], axis=1, errors="ignore")
             # df_book["TIMESTAMP"] = content["BOOK_TIME"]
 
             save_dir = os.path.join(
@@ -401,10 +402,8 @@ class SchwabGrabber(DataGrabberBase):
             )
             await self.async_append_to_csv(df_book, opt_file)
 
-            if ticker == "QQQ" and message["service"] == "NASDAQ_BOOK":
+            if self.verbose_book and ticker == "QQQ" and message["service"] == "NASDAQ_BOOK":
                 self.print_orderbook(ticker, dt, df_book)
-                if dt.hour == 20 and dt.minute == 0 and dt.second >= 0:
-                    sys.exit(0)
 
     async def parse_l1_book_message(self, message: Dict):
         for content in message["content"]:
